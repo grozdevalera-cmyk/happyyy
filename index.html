@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>С Днём Рождения!</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at center, #0a1a3a 0%, #050d1f 60%, #000814 100%);
+    color: white;
+    text-align: center;
+    user-select: none; /* Чтобы текст случайно не выделялся на телефоне */
+}
+
+/* Холст для красивого салюта */
+#fireworksCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1;
+}
+
+#container {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+#gift {
+    font-size: 140px;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    -webkit-tap-highlight-color: transparent;
+}
+
+#gift:active, #gift:hover {
+    transform: scale(1.15) rotate(5deg);
+}
+
+#hint {
+    margin-top: 20px;
+    opacity: 0.9;
+    font-size: 18px;
+    font-weight: 500;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Идеально отцентрированный текст */
+#message {
+    position: absolute;
+    top: 50%;
+    left: 50%; /* Добавлено для центрирования */
+    transform: translate(-50%, -50%); /* Сдвиг ровно по центру */
+    width: 90%;
+    max-width: 600px;
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+    z-index: 20;
+    text-shadow: 0 4px 15px rgba(0,0,0,0.8); /* Тень для читаемости на фоне салюта */
+}
+
+h1 {
+    font-size: 45px;
+    margin-bottom: 20px;
+    color: #ffd700;
+}
+
+p {
+    font-size: 22px;
+    line-height: 1.6;
+    font-weight: 500;
+}
+
+.sparkle {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle infinite alternate;
+    z-index: 0;
+}
+
+@keyframes twinkle {
+    from {opacity: 0.1; transform: scale(0.8);}
+    to {opacity: 1; transform: scale(1.2) box-shadow: 0 0 5px white;}
+}
+
+/* Анимация шариков */
+.balloon {
+    position: absolute;
+    bottom: -100px;
+    z-index: 15;
+    animation: floatUp linear forwards;
+}
+
+@keyframes floatUp {
+    0% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-60vh) rotate(5deg); }
+    100% { transform: translateY(-120vh) rotate(-5deg); }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworksCanvas" class="hidden"></canvas>
+
+<div id="container">
+    <div id="gift">🎁</div>
+    <div id="hint">Потряси телефон или нажми на подарок ✨</div>
+</div>
+
+<div id="message" class="hidden">
+    <h1>С Днём Рождения! 🎉</h1>
+    <p>
+        Пусть каждый день приносит тебе радость, лёгкость и вдохновение!<br><br>
+        Желаем крепкого здоровья, душевного спокойствия, как можно больше красивых путешествий,
+        ярких впечатлений и самых счастливых моментов.
+    </p>
+</div>
+
+<audio id="music" loop src="https://cdn.pixabay.com/download/audio/2021/08/25/audio_884c7e6e58.mp3?filename=upbeat-pop-enjoy-life-background-music-for-video-112000.mp3"></audio>
+
+<script>
+let activated = false;
+const canvas = document.getElementById('fireworksCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let fireworkInterval;
+
+// Подгоняем размер холста под экран
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// Логика частиц салюта
+function createFirework(x, y) {
+    const colors = ['#ff0043', '#14fc56', '#1e7fff', '#e600ff', '#ffaa00', '#ffffff'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const particleCount = Math.floor(Math.random() * 30) + 50; // 50-80 частиц
+    
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+            x: x, 
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color: color,
+            alpha: 1,
+            decay: Math.random() * 0.015 + 0.015 // Скорость затухания
+        });
+    }
+}
+
+function animateFireworks() {
+    if (!activated) return;
+    requestAnimationFrame(animateFireworks);
+    
+    // Полупрозрачная заливка для эффекта "шлейфа"
+    ctx.fillStyle = 'rgba(0, 8, 20, 0.2)'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    particles.forEach((p, index) => {
+        p.vy += 0.05; // Гравитация
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        
+        if (p.alpha <= 0) {
+            particles.splice(index, 1);
+        } else {
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+    ctx.globalAlpha = 1;
+}
+
+function launchCelebration() {
+    if (activated) return;
+    activated = true;
+
+    // Прячем подарок и подсказку
+    document.getElementById("container").classList.add("hidden");
+    canvas.classList.remove("hidden");
+
+    // Включаем музыку (на телефонах работает только после клика пользователя)
+    const audio = document.getElementById("music");
+    audio.play().catch(e => console.log("Автозапуск аудио заблокирован браузером"));
+
+    // Показываем текст
+    let msg = document.getElementById("message");
+    msg.classList.remove("hidden");
+    setTimeout(() => msg.style.opacity = 1, 100);
+
+    // Запускаем салюты каждые 600-900мс
+    animateFireworks();
+    createFirework(canvas.width / 2, canvas.height / 3); // Первый по центру
+    fireworkInterval = setInterval(() => {
+        createFirework(
+            Math.random() * canvas.width, 
+            Math.random() * canvas.height * 0.5 + 50 // Чтобы стреляли в верхней половине экрана
+        );
+    }, 800);
+
+    // Запускаем шарики волнами
+    const emojis = ['🎈', '🎈', '🎈', '✨', '🎉'];
+    for (let i = 0; i < 60; i++) {
+        setTimeout(() => {
+            let b = document.createElement("div");
+            b.className = "balloon";
+            b.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            b.style.left = Math.random() * 90 + "vw"; // Случайная позиция по ширине
+            b.style.fontSize = (Math.random() * 20 + 35) + "px"; // Разный размер
+            b.style.animationDuration = (Math.random() * 4 + 4) + "s"; // Разная скорость полета (4-8 сек)
+            document.body.appendChild(b);
+            
+            // Удаляем элемент после завершения анимации, чтобы не перегружать телефон
+            setTimeout(() => b.remove(), 8000);
+        }, Math.random() * 4000); // Распределяем запуск в течение первых 4 секунд
+    }
+}
+
+// Активация по клику
+document.getElementById("gift").addEventListener("click", launchCelebration);
+
+// Активация по тряске
+if (window.DeviceMotionEvent) {
+    window.addEventListener("devicemotion", function(event) {
+        let acc = event.accelerationIncludingGravity;
+        if (!acc) return;
+        let total = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+        if (total > 35) {
+            launchCelebration();
+        }
+    });
+}
+
+// Звезды на фоне (статика)
+for (let i = 0; i < 60; i++) {
+    let s = document.createElement("div");
+    s.className = "sparkle";
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.top = Math.random() * 100 + "vh";
+    s.style.width = s.style.height = (Math.random() * 2 + 1) + "px";
+    s.style.animationDuration = (Math.random() * 2 + 1) + "s";
+    document.body.appendChild(s);
+}
+</script>
+
+</body>
+</html>
